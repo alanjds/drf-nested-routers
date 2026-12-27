@@ -124,6 +124,21 @@ class TestNonRegexNestedSimpleRouter(TestCase):
         self.assertEqual(pattern_from_url(urls[1]), 'a/<str:a_pk>/b/<str:b_pk>/c/<str:pk>/')
 
 
+class TestParentLookup(TestCase):
+    def test_reuse_parent_lookup_kwarg(self):
+        class ParentViewSet(ANonRegexViewSet):
+            lookup_url_kwarg = 'company_pk'
+
+        for use_regex_path in (True, False):
+            with self.subTest(use_regex_path=use_regex_path):
+                router = SimpleRouter(use_regex_path=use_regex_path)
+                router.register('companies', ParentViewSet)
+                nested = NestedSimpleRouter(router, 'companies', lookup=None, use_regex_path=use_regex_path)
+                nested.register('users', BViewSet)
+                self.assertEqual(router.urls[1].resolve('companies/1/').kwargs, {'company_pk': '1'})
+                self.assertEqual(nested.urls[1].resolve('companies/1/users/2/').kwargs, {'company_pk': '1', 'pk': '2'})
+
+
 class TestEmptyPrefix(TestCase):
     def setUp(self):
         self.router = SimpleRouter()

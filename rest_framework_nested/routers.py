@@ -55,7 +55,8 @@ class NestedMixin:
         self.parent_router = parent_router
         self.parent_prefix = parent_prefix
         self.nest_count = getattr(parent_router, 'nest_count', 0) + 1
-        self.nest_prefix = kwargs.pop('lookup', f'nested_{self.nest_count}') + '_'
+        lookup = kwargs.pop('lookup', f'nested_{self.nest_count}')
+        self.nest_prefix = '' if lookup is None else lookup + '_'
         self.use_regex_path = kwargs.get('use_regex_path', True)
 
         super().__init__(*args, **kwargs)
@@ -87,7 +88,8 @@ class NestedMixin:
         except:
             raise RuntimeError('parent registered resource not found')
 
-        self.check_valid_name(self.nest_prefix)
+        if self.nest_prefix:
+            self.check_valid_name(self.nest_prefix)
 
         nested_routes = []
         parent_lookup_regex = parent_router.get_lookup_regex(parent_viewset, self.nest_prefix)  # type: ignore[union-attr]
@@ -138,6 +140,8 @@ class NestedSimpleRouter(NestedMixin, SimpleRouter):  # type: ignore[misc]
         will be called '<lookup>_<parent-viewset.lookup_field>'
         In the example above, lookup=domain and the parent viewset looks up
         on 'pk' so the parent lookup regex will be 'domain_pk'.
+        Pass None to keep the parent's URL kwarg unchanged. It must be
+        distinct from the other lookup names in the route.
         Default: 'nested_<n>' where <n> is 1+parent_router.nest_count
 
     """
@@ -159,6 +163,8 @@ class NestedDefaultRouter(NestedMixin, DefaultRouter):  # type: ignore[misc]
         will be called '<lookup>_<parent-viewset.lookup_field>'
         In the example above, lookup=domain and the parent viewset looks up
         on 'pk' so the parent lookup regex will be 'domain_pk'.
+        Pass None to keep the parent's URL kwarg unchanged. It must be
+        distinct from the other lookup names in the route.
         Default: 'nested_<n>' where <n> is 1+parent_router.nest_count
 
     """
